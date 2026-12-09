@@ -37,7 +37,7 @@ if (payload) {
     const footer = document.createElement("small"); footer.textContent = String(index+1);
     page.append(body,footer); document.querySelector("main").append(page);
   }
-  const unrelated = new Image(); unrelated.src="/fixture/footer"; document.body.append(unrelated);
+  const unrelated = new Image(); unrelated.hidden=true; unrelated.src="/fixture/footer"; document.body.append(unrelated);
 }
 </script>`;
 let repaired = false;
@@ -103,8 +103,9 @@ try {
   await ui.locator("#download").click();
 
   async function files(expected) {
-    await ui.waitForFunction(text=>document.querySelector("#status").textContent.includes(text),
-      expected, {timeout:150000});
+    await ui.waitForFunction(()=>document.querySelector("#status").textContent.includes("已打包"),
+      null, {timeout:150000});
+    assert.ok((await ui.locator("#status").innerText()).includes(expected), expected);
     const bytes = await ui.evaluate(async () => {
       const r = await fetch(document.querySelector("#save").href);
       return [...new Uint8Array(await r.arrayBuffer())];
