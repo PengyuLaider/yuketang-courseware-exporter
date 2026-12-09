@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "雨课堂课件批量导出",
+  "version": "2.1.0",
+  "description": "在已登录的雨课堂课程中，一次选择多份课件，按原生打印版式导出 PDF 并下载一个 ZIP。",
+  "minimum_chrome_version": "118",
+  "permissions": ["scripting", "debugger", "downloads"],
+  "host_permissions": ["https://*.yuketang.cn/*"],
+  "icons": {
+    "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "批量导出雨课堂课件"
+  },
+  "content_scripts": [{
+    "matches": ["https://*.yuketang.cn/web/print*"],
+    "js": ["print-input.js"],
+    "world": "MAIN",
+    "run_at": "document_start"
+  }],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  }
+}

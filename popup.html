@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>雨课堂课件批量导出</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="frame mast-inner">
+    <div class="brand"><img src="icons/48.png" width="32" height="32" alt=""><span>雨课堂课件导出</span></div>
+    <span id="version" aria-label="插件版本"></span>
+  </div></header>
+  <main class="frame">
+    <div class="heading"><div><p class="caption">当前课程</p><h1 id="course">正在读取课程…</h1></div>
+      <button id="refresh" class="quiet" type="button" disabled><span aria-hidden="true">↻</span> 重新读取</button>
+    </div>
+    <div class="layout">
+      <section class="list-card" aria-labelledby="listTitle">
+        <div class="list-head"><div><h2 id="listTitle">课件清单</h2><p id="listInfo">正在读取「未完成」列表</p></div>
+          <label id="selection" hidden><input id="all" type="checkbox"> 全选</label>
+        </div>
+        <ul id="items" aria-label="课件列表"></ul>
+        <p id="empty" class="empty" hidden>此课程的「未完成」列表暂无可导出的课件。</p>
+      </section>
+      <aside class="side" aria-labelledby="exportTitle">
+        <div class="summary-card">
+          <h2 id="exportTitle">本次导出</h2>
+          <div class="quantity"><strong id="selected">0</strong><span>份课件</span></div>
+          <p id="selectionPages" class="page-total">每份课件保存为独立 PDF</p>
+          <button id="download" class="primary" type="button" disabled><span aria-hidden="true">↓</span> 导出 ZIP</button>
+          <button id="stop" class="secondary" type="button" hidden>停止并打包已生成的课件</button>
+          <button id="retry" class="secondary" type="button" hidden>重试未导出的课件</button>
+        </div>
+        <section class="activity" aria-labelledby="activityTitle">
+          <div class="activity-head"><span id="indicator" aria-hidden="true"></span><h2 id="activityTitle">导出状态</h2><span id="meter"></span></div>
+          <progress id="progress" value="0" max="1" hidden aria-label="已处理课件比例"></progress>
+          <p id="status" role="status" aria-live="polite">正在读取课程…</p>
+          <div id="archive" hidden><a id="save" download>再次保存 ZIP</a><span id="downloadState" role="status"></span></div>
+        </section>
+        <p class="tip">导出期间可切换标签页，请保留课程页与此页。文件将保存至下载目录的「雨课堂课件」文件夹。</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
