@@ -8,7 +8,7 @@ export function inspectSlides(batch, token, title) {
   const clean = value => String(value).replace(/\s+/g, " ").trim();
   const report = {
     consumed, titleMatches: clean(document.title) === clean(title), pages: pages.length,
-    readyPages: 0, images: 0, loaded: 0, retries: 0, pending: [], exhausted: false, revision: 0
+    readyPages: 0, images: 0, available: 0, loaded: 0, retries: 0, pending: [], exhausted: false, revision: 0
   };
   if (!consumed || !report.titleMatches) return report;
   const state = globalThis.__yktSlideInspection ??= {
@@ -43,14 +43,33 @@ export function inspectSlides(batch, token, title) {
     }
     if (img.currentSrc) record.current = img.currentSrc;
     report.images++;
-    if (img.complete && img.naturalWidth > 0 && !record.decoding && !record.decoded && !record.badDecode) {
-      record.decoding = true;
-      img.decode().then(() => { record.decoded = true; }, () => { record.badDecode = true; })
-        .finally(() => { record.decoding = false; });
-    }
-    if (img.complete && img.naturalWidth > 0 && record.decoded) {
-      report.loaded++;
-      return true;
+    if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      report.available++;
+      if (!record.decoded) {
+        // A background tab can defer decode() until it receives a paint.
+        // Drawing a single pixel checks the native bitmap without reading or
+        // exporting any cross-origin pixel data. Also works in a fresh realm.
+        try {
+          if (!state.paint) {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 1;
+            state.paint = canvas.getContext("2d");
+          }
+          if (state.paint) {
+            state.paint.drawImage(img, 0, 0, 1, 1);
+            record.decoded = true;
+          }
+        } catch { /* Fall back to the browser's async decoder below. */ }
+      }
+      if (record.decoded) {
+        report.loaded++;
+        return true;
+      }
+      if (!record.decoding && !record.badDecode) {
+        record.decoding = true;
+        img.decode().then(() => { record.decoded = true; }, () => { record.badDecode = true; })
+          .finally(() => { record.decoding = false; });
+      }
     }
     waiting++;
     const broken = img.complete && (!img.naturalWidth || record.badDecode);
@@ -146,19 +165,22 @@ export async function restoreSlideCovers(batch, token, covers, aspect) {
       if (!body) continue;
       const img = new Image();
       img.alt = "第 " + page + " 页的雨课堂整页预览";
-      img.src = url;
       let timer;
       try {
-        await Promise.race([img.decode(), new Promise((_, reject) => {
+        await new Promise((resolve, reject) => {
           timer = setTimeout(() => reject(new Error("timeout")), Math.min(9000, remaining));
-        })]);
+          img.onload = resolve;
+          img.onerror = () => reject(new Error("image"));
+          img.src = url;
+          if (img.complete && img.naturalWidth > 0) resolve();
+        });
         const ratio = img.naturalWidth / img.naturalHeight;
         if (Math.min(img.naturalWidth, img.naturalHeight) < 32 || Math.abs(ratio / aspect - 1) > 0.15) continue;
         img.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
         body.replaceChildren(img);
         restored.push(page);
       } catch { /* The PDF must still pass the ordinary page readiness check. */ }
-      finally { clearTimeout(timer); }
+      finally { clearTimeout(timer); img.onload = img.onerror = null; }
     }
   }
   await Promise.all(Array.from({ length: Math.min(3, covers.length) }, restore));

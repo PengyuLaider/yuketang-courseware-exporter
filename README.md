@@ -4,7 +4,7 @@
 
 在雨课堂的「未完成」列表勾选课件，点一次 **导出 ZIP**。扩展使用雨课堂打印版式生成独立 PDF，按课件名称保存，再合成一个压缩包。
 
-[**下载插件 ZIP（v2.1.0）**](https://github.com/PengyuLaider/yuketang-courseware-exporter/releases/download/v2.1.0/yuketang-courseware-exporter-2.1.0.zip) · [版本记录](https://github.com/PengyuLaider/yuketang-courseware-exporter/releases) · [使用说明](使用说明.md)
+[**下载插件 ZIP（v2.1.1）**](https://github.com/PengyuLaider/yuketang-courseware-exporter/releases/download/v2.1.1/yuketang-courseware-exporter-2.1.1.zip) · [版本记录](https://github.com/PengyuLaider/yuketang-courseware-exporter/releases) · [使用说明](使用说明.md)
 
 ## 安装与使用
 
@@ -17,7 +17,7 @@
 
 ## 界面预览
 
-下图是插件在 Chromium 中打开虚构示例课程时的实际界面。
+下图是 2.1 系列插件在 Chromium 中打开虚构示例课程时的实际界面。
 
 ![导出界面，左侧可勾选课件，右侧显示所选份数、总页数与导出状态](docs/dashboard.png)
 
@@ -29,7 +29,7 @@
 
 | 在界面中看到 | 扩展正在做什么 |
 | --- | --- |
-| 已就绪 12/18 页，图片 24/30 | 逐页等待正文图片解码。部分页面提前就绪时，其他页面可以继续加载。 |
+| 已就绪 12/18 页，图片 24/30 | 扩展逐页检查正文图片能否实际绘制。浏览器推迟后台图片解码回调时，也能识别已可打印的图片。 |
 | 重新读取课件并恢复缺页 | 短暂断线会触发重试。持续缺图时，扩展重新取得当前课件，并尝试雨课堂提供的同页完整预览。 |
 | 第 3 页使用整页预览 | 该页以图片呈现，清晰度取决于预览图，页内文字可能无法选取。具体页码会写入 ZIP 内的导出说明。 |
 | 某份课件失败 | 其余课件继续，已生成的文件照常打包。点击 **重试未导出的课件** 可单独重试剩余项。 |

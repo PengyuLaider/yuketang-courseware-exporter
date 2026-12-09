@@ -100,9 +100,32 @@ test("临时坏图重取相同签名 URL，持续损坏只报告具体页码", a
   assert.equal(f.inspect().loaded, 1);
 });
 
+test("后台标签即使推迟 decode 或重建隔离环境，也能确认已可绘制的图片", () => {
+  const img = new Picture();
+  img.finish();
+  img.decode = () => new Promise(() => {});
+  for (let i = 0; i < 2; i++) {
+    const f = fixture([[img]]);
+    f.doc.createElement = type => {
+      assert.equal(type, "canvas");
+      return {getContext: () => ({drawImage(node) { assert.equal(node, img); }})};
+    };
+    const state = f.inspect();
+    assert.equal(state.available, 1);
+    assert.equal(state.loaded, 1);
+    assert.equal(state.readyPages, 1);
+  }
+});
+
 test("只恢复匹配尺寸的同页预览，保留其他页", async () => {
-  class Cover extends Picture {
-    decode() { this.finish(); if (this.src.endsWith("icon")) this.naturalWidth = 16; return Promise.resolve(); }
+  class Cover {
+    style = {};
+    set src(value) {
+      this.complete = true;
+      this.naturalWidth = value.endsWith("icon") ? 16 : 1600;
+      this.naturalHeight = 900;
+      this.onload?.();
+    }
   }
   const f = fixture([[], [], []], {Image:Cover});
   assert.deepEqual(await f.restore([{page:2,url:"https://example.invalid/cover"}, {page:3,url:"https://example.invalid/icon"}]), [2]);

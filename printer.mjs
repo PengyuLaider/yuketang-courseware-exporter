@@ -131,7 +131,7 @@ export class CoursePrinter {
       }
       const correct = last?.consumed && last.titleMatches;
       if (correct) {
-        const signature = [last.pages, last.readyPages, last.loaded, last.images, last.revision].join("/");
+        const signature = [last.pages, last.readyPages, last.available, last.loaded, last.images, last.revision].join("/");
         if (progress !== signature) {
           progress = signature;
           idleEnd = Date.now() + 30000;
@@ -162,7 +162,8 @@ export class CoursePrinter {
     const pending = last?.pending || [];
     if (pending.length) {
       throw new PreviewLoadError("第 " + pending.slice(0, 10).join("、") +
-        (pending.length > 10 ? " 等 " + pending.length : "") + " 页仍缺少可打印内容。");
+        (pending.length > 10 ? " 等 " + pending.length : "") + " 页仍缺少可打印内容。" +
+        (last.images ? "图片已到达 " + last.available + "/" + last.images + "，可绘制 " + last.loaded + " 张。" : ""));
     }
     if (last && (!last.consumed || !last.titleMatches)) throw new PreviewLoadError("打印页尚未切换到本份课件。");
     throw new PreviewLoadError("已排版 " + (last?.pages || 0) + "/" + total + " 页，预览尚未完整。");

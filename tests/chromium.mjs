@@ -1,6 +1,6 @@
 // End-to-end test of the unpacked extension against a synthetic, offline course.
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { chromium } from "playwright";
@@ -17,6 +17,7 @@ const lessons = [
 ];
 const list = lessons.map(([id,name]) => ({name,type:7,link_url:"/v2/web/studentCards/7/" + id + "/90/ppt"}));
 const image = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#719c7c"/></svg>';
+const bitmap = await readFile(join(root,"icons","48.png"));
 const nativePreview = `<!doctype html><meta charset="utf-8"><style>
 @page{size:240mm 135mm;margin:0}*{box-sizing:border-box}body{margin:0}
 .print-page{height:134mm;break-after:page;overflow:hidden}.print-page:last-child{break-after:auto}
@@ -30,7 +31,8 @@ if (payload) {
     const page = document.createElement("section"); page.className="print-page mode1";
     const body = document.createElement("div"); body.className="card-item";
     const text = document.createElement("h2"); text.textContent = deck.Title + " / " + (index+1);
-    body.append(text);
+    const logo = document.createElement("img"); logo.src="/fixture/shared.png";
+    body.append(text, logo);
     if (slide.asset) {
       const img = document.createElement("img"); img.loading = "lazy"; img.dataset.src = slide.asset; body.append(img);
     }
@@ -43,7 +45,8 @@ if (payload) {
 let repaired = false;
 const reads = [];
 const profileOptions = {
-  channel:"chromium", headless:true, viewport:{width:1140,height:790}, deviceScaleFactor:1,
+  channel:"chromium", headless:process.env.YKT_HEADED !== "1", viewport:{width:1140,height:790}, deviceScaleFactor:1,
+  ignoreDefaultArgs:["--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"],
   args:["--disable-extensions-except=" + root, "--load-extension=" + root]
 };
 const context = await chromium.launchPersistentContext(profile, profileOptions);
@@ -76,6 +79,7 @@ try {
       return json({Width:1600,Height:900,Title,Slides});
     }
     if (path === "/web/print") return html(nativePreview);
+    if (path === "/fixture/shared.png") return route.fulfill({contentType:"image/png",body:bitmap});
     if (path === "/fixture/delayed.svg") await delay(850);
     if (path === "/fixture/footer") {
       await delay(9000);

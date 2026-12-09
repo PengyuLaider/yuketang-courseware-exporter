@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "雨课堂课件批量导出",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "在已登录的雨课堂课程中，一次选择多份课件，按原生打印版式导出 PDF 并下载一个 ZIP。",
   "minimum_chrome_version": "118",
   "permissions": ["scripting", "debugger", "downloads"],
