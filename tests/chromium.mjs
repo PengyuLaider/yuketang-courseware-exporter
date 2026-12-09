@@ -44,8 +44,9 @@ if (payload) {
 </script>`;
 let repaired = false;
 const reads = [];
+const headed = process.env.YKT_HEADED === "1";
 const profileOptions = {
-  channel:"chromium", headless:process.env.YKT_HEADED !== "1", viewport:{width:1140,height:790}, deviceScaleFactor:1,
+  channel:"chromium", headless:!headed, viewport:{width:1140,height:790}, deviceScaleFactor:1,
   ignoreDefaultArgs:["--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"],
   args:["--disable-extensions-except=" + root, "--load-extension=" + root]
 };
@@ -97,18 +98,21 @@ try {
   const sourceId = await worker.evaluate(async url => (await chrome.tabs.query({url}))[0].id, sourceUrl);
   ui = await context.newPage();
   await ui.goto(new URL("/popup.html?source=" + sourceId, worker.url()).href);
+  await ui.bringToFront();
   await ui.waitForSelector("#download:not([disabled])");
   assert.equal(await ui.locator("#items li").count(), lessons.length);
-  await ui.screenshot({path:join(out,"dashboard.png")});
+  // Capture the gallery once. The Xvfb run exercises a visible task tab and
+  // a background print tab, independent of X11's screenshot compositor.
+  if (!headed) await ui.screenshot({path:join(out,"dashboard.png")});
   await ui.setViewportSize({width:375,height:800});
   assert.equal(await ui.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
-  await ui.screenshot({path:join(out,"mobile.png"),fullPage:true});
+  if (!headed) await ui.screenshot({path:join(out,"mobile.png"),fullPage:true});
   await ui.setViewportSize({width:1140,height:790});
   await ui.locator("#download").click();
 
   async function files(expected) {
     await ui.waitForFunction(()=>document.querySelector("#status").textContent.includes("已打包"),
-      null, {timeout:150000});
+      null, {timeout:150000,polling:250});
     assert.ok((await ui.locator("#status").innerText()).includes(expected), expected);
     const bytes = await ui.evaluate(async () => {
       const r = await fetch(document.querySelector("#save").href);
@@ -137,7 +141,7 @@ try {
   assert.match(report,/从问题到假设.*第 2 页/);
   assert.match(report,/整理实验记录.*第 1 页使用雨课堂整页预览/);
   assert.deepEqual(reads,["11","12","12","13","14","14","15"]);
-  await ui.screenshot({path:join(out,"results.png")});
+  if (!headed) await ui.screenshot({path:join(out,"results.png")});
   repaired = true;
   await ui.locator("#retry").click();
   const retry = await files("已打包 1 / 1 份");
